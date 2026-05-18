@@ -174,14 +174,22 @@ integration-test:keycloak:
     DOCKER_HOST: ""
     TESTCONTAINERS_HOST_OVERRIDE: "host.docker.internal"
   # NOTE : rules are kept inline in each compat-sb*-java* job below rather
-  # than here in the base template. Reason : `extends: .compat-job` merges
-  # rules from the parent at YAML-parse time, but schedule-source pipelines
-  # had an inconsistent rule evaluation context — RUN_COMPAT=true was set
-  # on the schedule but the rule never matched, producing a 0-job pipeline
-  # (observed 2026-05-14 on java schedule pipeline #1094/#1096). Inlining
-  # the rules on each job mirrors the python mutation-test pattern which
-  # works correctly. The rule block is duplicated 4× — accept the small
-  # YAML drift for the schedule reliability.
+  # than here in the base template. Two-step root cause for the 0-job
+  # schedule pipeline bug (TASKS.md investigation closed 2026-05-18) :
+  #   1. `extends: .compat-job` rule inheritance was unreliable across
+  #      schedule sources (2026-05-14 fix : inline rules per job — pipelines
+  #      still produced 0 jobs).
+  #   2. The first rule used `$CI_PIPELINE_SOURCE == "schedule" && $RUN_COMPAT == "true"`
+  #      — the AND form silently fails to match for schedule-source pipelines
+  #      even when both conditions are true (the manual play API trigger via
+  #      web UI evaluates these rules with a stale variable context where
+  #      $RUN_COMPAT is empty at rule-eval time despite being declared on
+  #      the schedule). Adjacent symptom to gitlab-org/gitlab#573307.
+  #      Fix (2026-05-18) : drop the AND, rely on single-variable `$RUN_COMPAT == "true"`
+  #      rule with `$CI_PIPELINE_SOURCE == "schedule" → when: never` as the
+  #      opt-out for any future schedule without the variable.
+  # The rule block is duplicated 4× — accept the small YAML drift for
+  # schedule reliability.
   allow_failure: true
 
 # Compat-job rules block — DUPLICATED on each of the 4 compat-* jobs.
@@ -194,12 +202,18 @@ compat-sb4-java21:
   variables:
     MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $RUN_COMPAT == "true"
+    # NOTE: rule order matters. $RUN_COMPAT first (no AND condition with
+    # $CI_PIPELINE_SOURCE) — empirically the AND form silently fails on
+    # schedule-source pipelines despite both conditions being true at
+    # rule-evaluation time (2026-05-18 root cause investigation : schedule
+    # source had stale variable context in rule evaluation, producing
+    # 0-job pipelines). The single-variable rule matches schedule + api +
+    # web sources uniformly. Schedule-never opt-out below catches any
+    # future schedule that doesn't set $RUN_COMPAT.
+    - if: $RUN_COMPAT == "true"
       when: on_success
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
-    - if: $RUN_COMPAT == "true"
-      when: on_success
     - when: manual
       allow_failure: true
   script:
@@ -218,12 +232,18 @@ compat-sb4-java17:
   variables:
     MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $RUN_COMPAT == "true"
+    # NOTE: rule order matters. $RUN_COMPAT first (no AND condition with
+    # $CI_PIPELINE_SOURCE) — empirically the AND form silently fails on
+    # schedule-source pipelines despite both conditions being true at
+    # rule-evaluation time (2026-05-18 root cause investigation : schedule
+    # source had stale variable context in rule evaluation, producing
+    # 0-job pipelines). The single-variable rule matches schedule + api +
+    # web sources uniformly. Schedule-never opt-out below catches any
+    # future schedule that doesn't set $RUN_COMPAT.
+    - if: $RUN_COMPAT == "true"
       when: on_success
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
-    - if: $RUN_COMPAT == "true"
-      when: on_success
     - when: manual
       allow_failure: true
   script:
@@ -242,12 +262,18 @@ compat-sb3-java21:
   variables:
     MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $RUN_COMPAT == "true"
+    # NOTE: rule order matters. $RUN_COMPAT first (no AND condition with
+    # $CI_PIPELINE_SOURCE) — empirically the AND form silently fails on
+    # schedule-source pipelines despite both conditions being true at
+    # rule-evaluation time (2026-05-18 root cause investigation : schedule
+    # source had stale variable context in rule evaluation, producing
+    # 0-job pipelines). The single-variable rule matches schedule + api +
+    # web sources uniformly. Schedule-never opt-out below catches any
+    # future schedule that doesn't set $RUN_COMPAT.
+    - if: $RUN_COMPAT == "true"
       when: on_success
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
-    - if: $RUN_COMPAT == "true"
-      when: on_success
     - when: manual
       allow_failure: true
   script:
@@ -266,12 +292,18 @@ compat-sb3-java17:
   variables:
     MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
   rules:
-    - if: $CI_PIPELINE_SOURCE == "schedule" && $RUN_COMPAT == "true"
+    # NOTE: rule order matters. $RUN_COMPAT first (no AND condition with
+    # $CI_PIPELINE_SOURCE) — empirically the AND form silently fails on
+    # schedule-source pipelines despite both conditions being true at
+    # rule-evaluation time (2026-05-18 root cause investigation : schedule
+    # source had stale variable context in rule evaluation, producing
+    # 0-job pipelines). The single-variable rule matches schedule + api +
+    # web sources uniformly. Schedule-never opt-out below catches any
+    # future schedule that doesn't set $RUN_COMPAT.
+    - if: $RUN_COMPAT == "true"
       when: on_success
     - if: $CI_PIPELINE_SOURCE == "schedule"
       when: never
-    - if: $RUN_COMPAT == "true"
-      when: on_success
     - when: manual
       allow_failure: true
   script:
