@@ -3,6 +3,44 @@
 # The parent `.gitlab-ci.yml` keeps only workflow/stages/default/
 # variables/cache/include. See docs/adr/0050-ci-yaml-modularisation-plan.md.
 
+# schedule-anchor — sentinel that runs on EVERY schedule pipeline.
+#
+# Why this exists : the 0-job schedule pipeline bug (TASKS.md
+# investigation, root caused 2026-05-18). Empirical proof :
+#   - Python's mutation-test uses `if: schedule && $RUN_MUTMUT == "true"`
+#     AND works (12-job pipeline incl. mutation-test).
+#   - Java's compat-* used the same pattern → 0-job pipeline.
+# Structural difference : python's regular jobs (unit-tests, mypy,
+# ruff, ...) have NO rules block, so they run on EVERY pipeline
+# including schedule. This gives the schedule pipeline an "anchor"
+# job, which appears to be required for GitLab to bind schedule
+# variables before evaluating other job:rules.
+# Java's regular jobs all have `if: schedule → when: never` → 0
+# anchor jobs for schedule → empty pipeline → compat-* rules
+# (even unconditional ones) never evaluate → 0 jobs.
+#
+# Fix : add THIS job which runs on schedule unconditionally.
+# Provides the anchor that GitLab needs to bind variables, allowing
+# compat-* rules using $RUN_COMPAT to match correctly.
+#
+# Side benefit : the script echoes the schedule's variable context
+# so future debugging of similar issues has a paper trail.
+schedule-anchor:
+  stage: validate
+  image: alpine:3.20
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: on_success
+  script:
+    - echo "schedule-anchor — pipeline started"
+    - echo "  source = $CI_PIPELINE_SOURCE"
+    - echo "  ref = $CI_COMMIT_REF_NAME"
+    - echo "  sha = $CI_COMMIT_SHA"
+    - echo "  RUN_COMPAT = ${RUN_COMPAT:-(unset)}"
+    - echo "  RUN_NATIVE = ${RUN_NATIVE:-(unset)}"
+    - echo "  REPORT_PIPELINE = ${REPORT_PIPELINE:-(unset)}"
+    - 'echo "Next : 4 compat-* jobs should fire if RUN_COMPAT=true (see test.yml compat-job rules)"'
+
 unit-test:
   stage: test
   rules:
