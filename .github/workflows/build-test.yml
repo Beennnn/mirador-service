@@ -60,13 +60,13 @@ jobs:
           IRIS_DB__USER: iris
           IRIS_DB__PASSWORD: iris
           IRIS_DB__NAME: iris
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: surefire-reports
           path: target/surefire-reports/
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: failsafe-reports
