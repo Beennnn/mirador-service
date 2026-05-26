@@ -24,14 +24,21 @@ ignore:
   #     (`MethodToolCallbackProvider.builder().toolObjects(...)` may be
   #     renamed) for a value-add that is purely "patch a transitive CVE".
   #
-  # Real fix : wait for Spring AI 1.1.5+ (which the upstream Spring AI team
-  # is expected to ship with mcp-core ≥ 1.0.1, since they're actively
-  # tracking the GHSAs).
+  # Real fix : wait for a Spring AI release that ships mcp ≥ 1.0.1
+  # (artifact was renamed mcp-core → mcp under groupId
+  # io.modelcontextprotocol.sdk ; versions parallel). The upstream team
+  # is actively tracking the GHSAs.
   #
-  # EXIT TICKET — re-evaluate by 2026-05-26 (one month) :
+  # 2026-05-26 revisit : latest stable Spring AI is 1.1.7 (released
+  # post 1.1.4), STILL ships mcp 0.18.2 (< 1.0.0) → both GHSAs remain
+  # in scope. Only 2.0.0-M7 (milestone, not stable) carries
+  # mcp 2.0.0-M3 which clears the range. We will NOT pin to a
+  # milestone for a transitive CVE patch. Pushed deadline +2w.
+  #
+  # EXIT TICKET — re-evaluate by 2026-06-09 :
   #   - Check https://github.com/spring-projects/spring-ai/releases
-  #   - If 1.1.5+ exists with mcp-core ≥ 1.0.1, bump spring-ai.version,
-  #     drop both entries below + this whole block.
+  #   - If a stable 1.1.x release exists with mcp ≥ 1.0.1, bump
+  #     spring-ai.version, drop both entries below + this whole block.
   #   - Else open a new MR pushing the deadline 2 more weeks + add a
   #     comment with the new latest version observed.
   # ---------------------------------------------------------------------------
