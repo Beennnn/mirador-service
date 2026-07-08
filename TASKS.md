@@ -64,10 +64,15 @@ done items removed (use `git tag -l` for history).
     - Passing variables explicitly in the `play` API body (no change).
     - GitHub mirror drift (synced 2026-05-18, no change).
 
-  Remaining hypothesis (not tested) : workflow-level `when:always` on the
-  schedule rule + removal of the `- when: never` fallthrough. Blocked
-  by the adr-drift submodule recursion bug below — would need that fix
-  first.
+  Remaining hypothesis : workflow-level `when: always` on the schedule
+  rule + removal of the `- when: never` fallthrough. UNBLOCKED
+  2026-07-08 : the adr-drift submodule recursion bug is fixed since
+  iris-common 0834fe6 (2026-05-18, GIT_SUBMODULE_STRATEGY normal) —
+  the old blocker note was stale. Fix pushed to dev 2026-07-08 ;
+  NEXT STEP : re-enable schedule 4253413 (active=true) and observe the
+  next firing (or `play` it) — if the pipeline has jobs, close this
+  item ; if still 0-job, file the upstream GitLab bug with the
+  empirical proof above.
 
   ### Workaround (still active)
 
@@ -94,35 +99,6 @@ done items removed (use `git tag -l` for history).
   schedule-anchor sentinel from !317 stays in test.yml as a paper trail
   for the next investigation. The !316 fix (drop AND) was kept as a
   good-hygiene change even though it didn't fix the bug.
-
-- **adr-drift submodule recursion bug** (surfaced 2026-05-18 via !318 MR pipeline).
-  CI `adr-drift` job fails on any MR that touches `.gitlab-ci.yml` with :
-  ```
-  Fetching submodule infra/common
-  fatal: transport 'file' not allowed
-  Errors during submodule fetch: infra/common
-  ```
-  Root cause : `iris-common/ci-templates/adr-drift.yml` sets
-  `GIT_SUBMODULE_STRATEGY: recursive`. When iris-service-java's CI fetches
-  infra/shared recursively, it tries to resolve the nested infra/common
-  reference via a local cached clone (file:// protocol), which Git's
-  CVE-2022-39253 protections block.
-
-  Pre-existing — was working as recently as MR !294 (2026-04-21 timeframe).
-  Something changed in the Git or GitLab runner version since then. Fix
-  candidates :
-    - Add `GIT_CONFIG_PARAMETERS="'protocol.file.allow=always'"` to the
-      adr-drift template's variables.
-    - OR drop recursive strategy (adr-drift only needs the top-level repo's
-      `docs/adr/` directory, doesn't actually need submodules).
-    - OR pin runner to an older Git version with the file:// protocol still
-      allowed.
-
-  Cleanest fix probably : drop `GIT_SUBMODULE_STRATEGY: recursive` from the
-  adr-drift template. It's a 1-line change in iris-common. Worth a focused
-  MR when the compat-schedule investigation resumes.
-
----
 
 ## 🚫 Blocked upstream
 

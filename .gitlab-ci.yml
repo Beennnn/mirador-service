@@ -118,8 +118,19 @@ workflow:
     # Scheduled pipelines: two named schedules (native build + report generation).
     # Configure each in GitLab → CI/CD → Schedules. The REPORT_PIPELINE variable
     # distinguishes the report schedule from the native-build schedule.
+    #
+    # `when: always` explicit + NO trailing `- when: never` fallthrough :
+    # last untested hypothesis from the 0-job-schedule-pipeline
+    # investigation (TASKS.md, MR !318 closed unmerged). Python's WORKING
+    # schedule (mutmut-auth-monthly, 12-job pipelines) has exactly this
+    # shape — no fallthrough. In theory both forms are equivalent (a
+    # workflow with no matching rule creates no pipeline), but schedule-
+    # source rule evaluation empirically diverges from the spec (six
+    # 0-job pipelines documented 2026-05-18). Testable now that the
+    # adr-drift submodule fix (iris-common 0834fe6) unblocks CI-touching
+    # MRs.
     - if: $CI_PIPELINE_SOURCE == "schedule"
-    - when: never
+      when: always
 
 stages:
   - pages         # GitLab Pages static site — published from public/ (ADR-0022 landing page)
