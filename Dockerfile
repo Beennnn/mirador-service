@@ -84,6 +84,15 @@ LABEL org.opencontainers.image.title="iris-service" \
 # If the application is compromised, the attacker cannot write to system directories.
 RUN groupadd --system spring && useradd --system --gid spring spring
 
+# Remove /usr/bin/pebble (Canonical's Go-based service manager, baked into
+# recent eclipse-temurin bases). A Spring Boot app never invokes it, and its
+# statically-linked Go stdlib + golang.org/x/net accumulate CVEs that fail
+# grype:scan --fail-on high (4 HIGHs on 2026-07-08, main pipeline
+# #2662679406). Deleting the binary removes the findings at the source —
+# better than suppressing in .grype.yaml (which we just emptied). Re-check
+# if a future base image ships pebble somewhere else.
+RUN rm -f /usr/bin/pebble
+
 # Copy layers in order from least-frequently-changed to most-frequently-changed.
 # This maximises Docker layer cache reuse: only the "application" layer is
 # rebuilt on each code change.
