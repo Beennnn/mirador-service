@@ -72,7 +72,17 @@ done items removed (use `git tag -l` for history).
   ### Workaround (still active)
 
   Use the manual "Run pipeline" button with `RUN_COMPAT=true` to fire
-  the matrix. Verified working ([#2533830635](https://gitlab.com/iris-7/iris-service-java/-/pipelines/2533830635) — 41 jobs including all 4 compat-*).
+  the matrix. CORRECTION 2026-07-08 : pipeline [#2533830635](https://gitlab.com/iris-7/iris-service-java/-/pipelines/2533830635)
+  did CREATE the 41 jobs (workaround valid for job creation) but its
+  final status is `failed` and all 4 compat-* jobs ended `canceled` —
+  the matrix has NOT been verified green via this path. Re-run the
+  manual trigger and let the compat jobs finish before claiming green.
+  Local equivalent verified green 2026-07-08 : `mvn clean verify -Dcompat`
+  (800 tests) + `mvn clean verify -Dsb3` (after the
+  SecurityConfigContextTest mvcHandlerMappingIntrospector fix shipped
+  in MR !320). Note : compat/sb3 runs MUST start from a clean target/
+  — the merged-sources overlay dirs don't purge stale files between
+  profile switches (RestTestClient ghost-compile symptom).
 
   Likely upstream issue : adjacent to
   [gitlab-org/gitlab#573307](https://gitlab.com/gitlab-org/gitlab/-/issues/573307)

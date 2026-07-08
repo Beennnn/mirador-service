@@ -179,7 +179,7 @@ Keycloak and LGTM are replaced by managed services in production — no self-hos
 - **Port 8085 reserved for gcloud** — `gcloud auth login` uses `localhost:8085` as its default OAuth redirect. Assigning any service to this port will intercept the OAuth flow and block Google Cloud CLI authentication. Compodoc was moved to 8086 for this reason.
 - **`/mvn/jvm.config`** — never add comments (`#`), they break Maven.
 - **Flyway** — migration versions must be unique. Never add `V_N` if `V_N` already exists.
-- **Spring AI** — version pinned at `1.0.0-M6`. DO NOT upgrade to `1.0.0` GA: the Ollama starter was renamed (`spring-ai-ollama-spring-boot-starter` → `spring-ai-starter-model-ollama`) and the pom would need manual migration. See the comment in `pom.xml`.
+- **Spring AI** — pinned at `2.0.0` GA (SB4-native) since 2026-07-08. The sb3 compat profile overrides to `1.1.8` (last SB3-compatible line) — keep both in sync when bumping. The old SB3-package shims under `src/main/java/org/springframework/` were deleted with the 2.0.0 bump; do not reintroduce them. See the `spring-ai.version` comment in `pom.xml`.
 - **Page serialisation** — `Page<T>` is returned as-is (flat JSON: `totalElements`, `totalPages` at root). Do NOT add `@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)` — it changes the JSON shape to nested (`page.totalElements`) which breaks both integration tests and the Angular `Page<T>` interface in `api.service.ts`. The warning is suppressed via `logback-spring.xml`.
 - **SB3 overlay files** — files under `src/main/java-sb3-compat/` and `src/test/java-sb3-compat/` are compiled only when `-Dsb3` is active. Do not cover them in tests for the default (SB4) profile.
 - **MCP server (ADR-0062)** — the backend ships its own MCP (Model Context Protocol) server via `spring-ai-starter-mcp-server-webmvc`. 14 tools wired in `org.iris.mcp.McpConfig` (4 domain services + 4 backend-local observability services). NO env vars to set externally — the constraint is the opposite of "needs config" : the jar must run identically with NO infra around it. NO Loki / Mimir / Grafana / GitLab / GitHub HTTP clients allowed in this repo (those are SEPARATE community MCP servers added per-developer via `claude mcp add`). When adding a new tool : annotate the @Service method with `@Tool(name="…", description="…")`, register the service in `McpConfig.irisToolProvider(...)`, write a unit test in `org.iris.mcp.<slice>.<>Test`, update the table in README.md "AI integration via MCP" section.
@@ -247,13 +247,13 @@ is the hard ceiling. See `~/.claude/CLAUDE.md` → "Subdirectory hygiene".
 - Logs: Logback → OTel log exporter → Loki. Trace ID is injected in every log line.
 - Custom Micrometer meters registered in `CustomerController` constructor (pre-registered so Grafana shows data from first scrape, not first request).
 
-## CVE status (last checked 2026-04-14)
+## CVE status (last checked 2026-07-08)
 
 | Dependency | Version | Remaining CVEs | Notes |
 |---|---|---|---|
-| Spring AI | 1.0.0-M6 | 5 (incl. 2 HIGH) | Cannot upgrade — artifact renamed in GA |
-| protobuf-java | 4.34.1 | 1 (CVE-2026-0994) | NVD has no patched version yet |
-| OTel SDK | latest BOM | several | Transitive, no override available |
+| Spring AI / mcp | 2.0.0 / 2.0.0 | 0 HIGH+ | 2.0.0 GA bump cleared the 2 mcp GHSAs ; .grype.yaml suppressions removed |
+| spring-boot parent | 4.0.7 | 0 HIGH+ | BOM manages tomcat 11.0.22, netty 4.2.15, jackson-bom 3.1.4, postgresql 42.7.11 — old manual pins removed |
+| misc transitives | — | 3 MEDIUM/LOW | vertx-core, logback-core… below the `--fail-on high` gate ; Renovate will sweep |
 
 Full details in `pom.xml` property comments and the cached report at `src/main/resources/META-INF/build-reports/dependency-check-report.json`.
 

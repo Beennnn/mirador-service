@@ -14,7 +14,7 @@
 > - <span style="color: #ffcc00">●</span> **Sécurité** — JWT HS256 + X-API-Key + OAuth2/OIDC (Auth0) + RBAC + Bucket4j rate-limit + IdempotencyFilter + SecurityHeadersFilter + portails sécurité par MR : grype + trivy + cosign + OWASP dependency-check.
 > - <span style="color: #34c759">●</span> **CI · CD** — GitLab CI 19+ jobs + matrice de compat SB3/SB4 × Java17/21/25 + Conventional Commits + auto-merge + cosign + SBOM + Renovate hebdomadaire.
 > - <span style="color: #30c9d4">●</span> **Architecture** — Hexagonal Lite (ADR-0044) + Feature-slicing (ADR-0008) + polyrepo flat α (ADR-0060) + MCP `@Tool` par méthode (ADR-0062) + Clean Code 7 non-négociables + 60+ ADRs.
-> - <span style="color: #007aff">●</span> **AI · ML** — Spring AI 1.1.4 + Ollama LLM local + 14 outils MCP in-process + audit log par appel + Customer Churn ONNX (parité Java/Python ≤ 1e-6) + drift detection KS-test.
+> - <span style="color: #007aff">●</span> **AI · ML** — Spring AI 2.0.0 + Ollama LLM local + 14 outils MCP in-process + audit log par appel + Customer Churn ONNX (parité Java/Python ≤ 1e-6) + drift detection KS-test.
 > - <span style="color: #af52de">●</span> **Qualité** — JaCoCo gate 70% + per-package gates + PIT mutation + SonarCloud + Spectral OpenAPI lint + jqwik property tests + Testcontainers IT.
 >
 > _Plus dimensions complémentaires : Fonctionnel (Customer onboarding & enrichment, Order/Product/OrderLine), Frontend (iris-ui Angular 21 zoneless), DevX (Renovate, Lefthook, stability-check.sh)._
@@ -287,7 +287,9 @@ choix ne l'est pas.
   conduit à ADR-0022 (pattern cluster éphémère, ~€2/mois réel).
 - Suppression des shims Spring AI. Une suggestion initiale que Spring
   AI 1.1 GA n'avait plus besoin des classes de compat SB3-package
-  s'est avérée fausse en CI — les shims restent load-bearing.
+  s'est avérée fausse en CI — les shims sont restés load-bearing
+  jusqu'au bump Spring AI 2.0.0 (natif SB4) qui a enfin permis de
+  les supprimer (2026-07-08).
 - NetworkPolicy pour le DNS. Le premier draft autorisait l'egress vers
   `kube-system` ; GKE Autopilot route le DNS via NodeLocal DNS Cache
   à `169.254.20.10`, ce qui nécessitait de lire `/etc/resolv.conf`

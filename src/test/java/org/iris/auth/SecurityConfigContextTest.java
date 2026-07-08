@@ -56,5 +56,16 @@ class SecurityConfigContextTest {
         @Bean ApiKeyAuthenticationFilter apiKeyAuthenticationFilter() {
             return mock(ApiKeyAuthenticationFilter.class);
         }
+        // Spring Security 6 (sb3 compat profile) resolves requestMatchers()
+        // to MvcRequestMatcher when spring-webmvc is on the classpath, which
+        // requires this exact bean name in the context. A full Boot app gets
+        // it from WebMvcAutoConfiguration; this minimal non-Boot context must
+        // declare it manually. Harmless on SB4/Security 7 (PathPattern-based
+        // matching ignores it). Without it, sb3-profile surefire fails with
+        // "No bean named mvcHandlerMappingIntrospector".
+        @Bean(name = "mvcHandlerMappingIntrospector")
+        org.springframework.web.servlet.handler.HandlerMappingIntrospector mvcHandlerMappingIntrospector() {
+            return new org.springframework.web.servlet.handler.HandlerMappingIntrospector();
+        }
     }
 }
