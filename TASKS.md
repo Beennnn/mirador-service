@@ -64,15 +64,30 @@ done items removed (use `git tag -l` for history).
     - Passing variables explicitly in the `play` API body (no change).
     - GitHub mirror drift (synced 2026-05-18, no change).
 
-  Remaining hypothesis : workflow-level `when: always` on the schedule
-  rule + removal of the `- when: never` fallthrough. UNBLOCKED
-  2026-07-08 : the adr-drift submodule recursion bug is fixed since
-  iris-common 0834fe6 (2026-05-18, GIT_SUBMODULE_STRATEGY normal) —
-  the old blocker note was stale. Fix pushed to dev 2026-07-08 ;
-  NEXT STEP : re-enable schedule 4253413 (active=true) and observe the
-  next firing (or `play` it) — if the pipeline has jobs, close this
-  item ; if still 0-job, file the upstream GitLab bug with the
-  empirical proof above.
+  4. **workflow when:always (2026-07-08, commit a029648)** — the last
+     remaining hypothesis. Set the workflow-level schedule rule to
+     `if: $CI_PIPELINE_SOURCE == "schedule" when: always` AND removed
+     the trailing `- when: never` fallthrough (matching python's working
+     workflow:rules shape exactly). Merged to main, schedule re-activated
+     (active=true, RUN_COMPAT re-set to `true` explicitly), triggered via
+     `play` API. **DISPROVEN** : pipeline [#2662841441](https://gitlab.com/iris-7/iris-service-java/-/pipelines/2662841441)
+     is STILL 0-job — `status=failed`, `started_at=null`, `/jobs=[]`,
+     `yaml_errors=null`. Identical symptom to every prior attempt.
+
+  ### CONCLUSION 2026-07-08 — confirmed GitLab platform bug, not our config
+
+  All four workflow/rule hypotheses are now disproven. The 0-job
+  schedule pipeline reproduces regardless of : rule form, anchor job,
+  fallthrough presence, `when: always`. A manual trigger of the SAME
+  ref+vars produces 41 jobs ; only the schedule source path fails. This
+  is a GitLab-side defect in scheduled-pipeline creation, not a fixable
+  `.gitlab-ci.yml` issue. The `when: always` change was left in place
+  (harmless, matches python) but is NOT a fix. Schedule 4253413
+  re-disabled (active=false) so it stops emitting a weekly red 0-job
+  pipeline.
+
+  NEXT STEP (when bandwidth permits) : file the upstream GitLab bug
+  (see "Likely upstream issue" below) with the empirical proof.
 
   ### Workaround (still active)
 
