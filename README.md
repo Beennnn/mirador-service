@@ -14,7 +14,7 @@
 > - <span style="color: #ffcc00">●</span> **Security** — JWT HS256 (15 min, refresh-token rotation) + X-API-Key static fallback + OAuth2/OIDC (Auth0 prod / Keycloak dev) + RBAC (`ROLE_ADMIN` / `ROLE_USER`) + Bucket4j rate-limit (100 req/min/IP) + IdempotencyFilter (POST/PATCH) + SecurityHeadersFilter (CSP/HSTS/X-Frame-Options) + per-MR security gates : grype + trivy + cosign sign+verify + dockle + OWASP dependency-check + secret-detection + semgrep-sast — all green.
 > - <span style="color: #34c759">●</span> **CI · CD** — GitLab CI 19+ jobs across `lint / test / integration / k8s / package / sonar / native / compat / deploy` stages + compat matrix SB3/SB4 × Java17/21/25 (5 combos) + Conventional Commits enforced (Lefthook + commitlint) + auto-merge with `--remove-source-branch=false` + cosign sign+verify + SBOM (syft) + Renovate weekly dependency bumps + workflow `changes:` allowlist.
 > - <span style="color: #30c9d4">●</span> **Architecture** — Hexagonal Lite (ADR-0044, `port/` only when cross-feature coupling emerges) + Feature-slicing (ADR-0008) + polyrepo flat α submodules (ADR-0060) + per-method MCP `@Tool` exposure (ADR-0062, "produces vs accesses" rule) + Clean Code 7 non-negotiables (binding, audited at `docs/audit/clean-code-architecture-*.md`) + 60+ Architecture Decision Records.
-> - <span style="color: #007aff">●</span> **AI · ML** — Spring AI 1.1.4 + Ollama local LLM (llama3.2) + 14 in-process MCP tools (per-method `@Tool` annotations, ADR-0062) + claude-compatible streamable-http transport (`spring.ai.mcp.server.protocol=STREAMABLE`) + AI Observability (`gen_ai.*` OTel spans → Tempo) + audit log per tool call + Customer Churn ONNX inference (cross-language Java + Python parity ≤ 1e-6) + drift detection via KS-test.
+> - <span style="color: #007aff">●</span> **AI · ML** — Spring AI 2.0.0 + Ollama local LLM (llama3.2) + 14 in-process MCP tools (per-method `@Tool` annotations, ADR-0062) + claude-compatible streamable-http transport (`spring.ai.mcp.server.protocol=STREAMABLE`) + AI Observability (`gen_ai.*` OTel spans → Tempo) + audit log per tool call + Customer Churn ONNX inference (cross-language Java + Python parity ≤ 1e-6) + drift detection via KS-test.
 > - <span style="color: #af52de">●</span> **Quality** — JaCoCo merged unit+IT coverage 70% gate + per-package gates + PIT mutation testing + SonarCloud quality gate + Spectral OpenAPI 3.1 lint + hadolint + Checkstyle + SpotBugs + findsecbugs + jqwik property-based tests + Testcontainers integration tests (Postgres + Kafka + Redis).
 >
 > _Plus complementary dimensions : Fonctionnel (Customer onboarding & enrichment + Order/Product/OrderLine domain), Frontend (iris-ui Angular 21 zoneless), DevX (Renovate, Lefthook, stability-check.sh, ./run.sh dispatcher)._
@@ -325,7 +325,9 @@ faster than a human. Enumeration is cheap. Choosing is not.
   ADR-0022 (ephemeral cluster pattern, ~€2/month actual).
 - Spring AI shim removal. An early suggestion that Spring AI 1.1 GA
   no longer needed the SB3-package compatibility classes turned out
-  to be wrong in CI — the shims remain load-bearing.
+  to be wrong in CI — the shims stayed load-bearing until the
+  Spring AI 2.0.0 (SB4-native) bump finally made them removable
+  (2026-07-08).
 - NetworkPolicy for DNS. The first draft allowed `kube-system` egress;
   GKE Autopilot routes DNS through NodeLocal DNS Cache at
   `169.254.20.10`, which required reading `/etc/resolv.conf` on an
