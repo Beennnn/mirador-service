@@ -86,8 +86,14 @@ done items removed (use `git tag -l` for history).
   re-disabled (active=false) so it stops emitting a weekly red 0-job
   pipeline.
 
-  NEXT STEP (when bandwidth permits) : file the upstream GitLab bug
-  (see "Likely upstream issue" below) with the empirical proof.
+  UPSTREAM BUG FILED 2026-07-08 :
+  [gitlab-org/gitlab#605371](https://gitlab.com/gitlab-org/gitlab/-/work_items/605371)
+  — "Scheduled pipeline produces empty (0-job) pipeline while identical
+  manual/API trigger produces full job set", cross-referencing the
+  related reporting bug #573307. Contains the full empirical proof
+  (41-job manual vs 0-job schedule) + the ruled-out list. NEXT STEP :
+  watch that issue for triage / a fix ; keep the manual-trigger
+  workaround until then.
 
   ### Workaround (still active)
 
